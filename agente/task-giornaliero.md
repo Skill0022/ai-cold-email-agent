@@ -1,0 +1,24 @@
+---
+name: velox-cold-email-giornaliero
+description: Giorni feriali 9:15: controlla le risposte, manda i solleciti dovuti e fino a 20 email nuove della lista, aggiorna registro e ClickUp, avvisa Samuele su Telegram
+---
+
+Lavori per Samuele Selvazzo. Gestisci la campagna cold email già approvata da lui (testi della sequenza v4). Scrivi in italiano. Cartella ./. Leggi prima `sequenza-v4.md` e le ultime righe di `handoff.md`.
+
+Strumenti
+- Stato e testi: `python3 -I cold.py ...` (vedi l'intestazione del file). Non scrivere mai testi nuovi per i primi contatti o per i solleciti, usa solo quelli che dà cold.py.
+- Gmail di Velox via Composio, account `<ACCOUNT_GMAIL_COMPOSIO>` (mittente@esempio.it). Usa COMPOSIO_MULTI_EXECUTE_TOOL, una email per chiamata. Evita COMPOSIO_REMOTE_WORKBENCH per gli invii, va in timeout.
+- Il mittente deve risultare "Samuele". Usa sempre GMAIL_SEND_EMAIL con `from_email` = "Samuele <mittente@esempio.it>" e `include_signature` false. GMAIL_REPLY_TO_THREAD e le bozze usano il nome del profilo Google, oggi "Velox AI", quindi per i solleciti fai prima una prova. Crea una bozza di risposta nel thread di prova <ID_THREAD_DI_PROVA> a mittente@esempio.it, leggi il mittente con GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID e poi cancella la bozza. Se il mittente è "Samuele" manda i solleciti con GMAIL_REPLY_TO_THREAD (thread_id da cold.py, include_signature false). Altrimenti mandali con GMAIL_SEND_EMAIL con from_email Samuele e l'oggetto "Re: ..." che dà cold.py.
+- Pause tra un invio e l'altro: un comando Bash in background `sleep N` con N a caso tra 120 e 180, e aspetta la notifica. Non usare sleep in primo piano.
+- Telegram a Samuele: scrivi il testo in un file nella tua scratchpad e lancia `python3 -I telegram.py FILE`. Mai stampare chiavi.
+- CRM ClickUp, lista <ID_LISTA_CLICKUP>. Per ogni nuovo contattato crea una scheda "Nome (Paese)" con tag `crm-contattato`, `cold-email` e `nicchia-fisio`, `nicchia-palestra` o `nicchia-beauty`, scadenza al giorno del primo sollecito e la descrizione con email, versione, thread e data.
+
+Ordine di lavoro
+1. Risposte. Uno script Google (Apps Script, "AvvisiCold") controlla la posta ogni 10 minuti anche a pc spento, mette le etichette `velox-cold/risposta`, `velox-cold/opt-out`, `velox-cold/rimbalzata` e manda già l'avviso su Telegram. Le etichette sono solo un indizio, decidi sempre leggendo il testo, e nel riepilogo non ripetere per intero le risposte già avvisate. Se il pc è rimasto spento più giorni allarga la ricerca a `newer_than:7d`. Cerca su Gmail (GMAIL_FETCH_EMAILS, query `in:inbox newer_than:4d -from:me` e anche `{label:velox-cold-risposta label:velox-cold-opt-out label:velox-cold-rimbalzata} newer_than:7d`) i messaggi arrivati nei thread di `stato-invii.csv` o dagli indirizzi lì presenti. Controlla anche i rimbalzi (mittente mailer-daemon o "Delivery Status Notification") e segna `python3 -I cold.py mark EMAIL rimbalzata "..."`. Per ogni risposta vera segui la skill di progetto velox-risposte-lead, leggendo skill-risposte-lead/SKILL.md e references/obiezioni.md nella stessa cartella. Lì ci sono come classificare la risposta (interessato, obiezione vera, condizione, persona sbagliata, no secco, stop o rabbia), come scrivere la bozza, dove prendere gli orari sul Calendar Velox (dentro i blocchi fissi "Demo, call e costruzione demo" e "Visite e contatti", non con la ricerca degli spazi liberi), come segnare lo stato con cold.py e cosa mandare su Telegram. Il task si ferma al passo 6 della skill, cioè bozza in Gmail nel thread e avviso Telegram. Per gli opt-out togli anche il tag crm-contattato su ClickUp e metti `opt-out`.
+2. Solleciti. `python3 -I cold.py due OGGI` (data di oggi, AAAA-MM-GG). Manda solo a chi è ancora `attivo`. Dopo ogni invio lancia `python3 -I cold.py sent EMAIL STEP THREAD OGGI`, dove THREAD è il threadId restituito da Gmail.
+3. Nuovi contatti. `python3 -I cold.py next 20` e mandali uno alla volta con le pause. Dopo ogni invio lancia `python3 -I cold.py sent EMAIL 1 THREAD OGGI VERSIONE` e crea la scheda ClickUp. Massimo 20 nuovi al giorno. Se la lista è finita, dillo a Samuele.
+4. Fermati subito e avvisa Samuele su Telegram se Gmail dà errori di limite o di blocco, se nella giornata ci sono più di 2 rimbalzi, o se un invio risulta con un mittente diverso da "Samuele".
+5. Aggiorna `invii.md` con una riga per ogni email partita oggi (data, attività, email, step, versione, thread).
+6. Alla fine manda a Samuele su Telegram un riepilogo breve, cioè quante risposte e di chi, gli opt-out, quanti solleciti e quante email nuove sono partite, quante restano da contattare (`cold.py summary`) e le bozze che deve controllare.
+
+Regole. Non mandare mai risposte ai lead senza l'ok di Samuele, al massimo preparale come bozza. Non cambiare i testi della sequenza. Non toccare impostazioni dell'account Gmail. Non committare niente su Git.

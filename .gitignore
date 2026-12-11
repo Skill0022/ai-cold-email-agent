@@ -1,0 +1,6 @@
+# dati veri dei lead e registro invii, mai su Git
+lead.csv
+stato-invii.csv
+invii.md
+.env
+.dev.vars*
